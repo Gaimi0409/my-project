@@ -12,6 +12,18 @@
 运行 `npm run check:source` 可检查源码引用、依赖声明和必要文件。
 业务 Excel 和飞书本机配置需单独备份，具体恢复要求见 `BACKUP_CHECK.md`。
 
+## 多台电脑共同编辑和同步
+
+GitHub 仓库是 `https://github.com/Gaimi0409/my-project`，默认分支为 `main`。
+每台电脑分别克隆仓库，修改后提交并推送，其他电脑拉取后即可取得更新。
+多人同时修改时，分别使用分支，通过 Pull Request 合并；同一行的冲突需要人工确认。
+具体安装、上传、下载、协作和冲突处理步骤见 [多电脑协作说明](COLLABORATION.md)。
+
+新电脑只做代码编辑时，直接 `git clone` 和 `npm ci` 即可开始，使用
+`npm run check:source`、`npm run check:syntax` 核对代码。完整业务测试和报价运行还需
+单独准备业务 Excel，并配置自己的 `config.local.json`；这些本机文件不会随 Git 同步。
+下方“新电脑怎么用”介绍包含业务数据的整机迁移流程。
+
 ## 新电脑怎么用
 
 1. 安装 Node.js LTS，至少 Node 20，建议当前 LTS。

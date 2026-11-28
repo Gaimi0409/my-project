@@ -4,7 +4,7 @@ const { isBuiltin, createRequire } = require("node:module");
 
 const SOURCE_ROOTS = [
   ".gitignore", ".gitattributes", "AGENTS.md", "README.md",
-  "BACKUP_CHECK.md", "MIGRATION_FOR_NEW_CODEX.md", "config.example.json",
+  "BACKUP_CHECK.md", "MIGRATION_FOR_NEW_CODEX.md", "COLLABORATION.md", "config.example.json",
   "package.json", "package-lock.json", "首次安装.bat", "启动网页工具.bat",
   "飞书助手自检.bat", "打包发布.bat", "public", "scripts", "src", "test",
 ];
