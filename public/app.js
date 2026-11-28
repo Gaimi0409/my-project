@@ -1,4 +1,5 @@
 const SETTINGS_KEY = "quote-assistant-settings-v3";
+let searchSequence = 0;
 
 const state = {
   internalPrices: [],
@@ -270,17 +271,25 @@ function renderMatches() {
 }
 
 async function loadConfig() {
-  const response = await fetch("/api/config");
+  const selectedWarehouse = elements.warehouse.value;
+  const response = await fetch("/api/config", { cache: "no-store" });
   const config = await response.json();
+  if (!response.ok) throw new Error(config.message || "读取数据目录失败。");
+  const allWarehouses = document.createElement("option");
+  allWarehouses.value = "";
+  allWarehouses.textContent = "全部仓库";
+  elements.warehouse.replaceChildren(allWarehouses);
   for (const warehouse of config.warehouses || []) {
     const option = document.createElement("option");
     option.value = warehouse;
     option.textContent = warehouse;
     elements.warehouse.appendChild(option);
   }
+  elements.warehouse.value = (config.warehouses || []).includes(selectedWarehouse) ? selectedWarehouse : "";
 }
 
 async function searchProducts() {
+  const sequence = ++searchSequence;
   const query = elements.product.value.trim();
   if (!query) {
     state.internalPrices = [];
@@ -299,18 +308,51 @@ async function searchProducts() {
   if (elements.bottomPriceValue.value.trim()) {
     params.set("bottomPriceValue", elements.bottomPriceValue.value.trim());
   }
-  const response = await fetch(`/api/products?${params}`);
-  const internalResponse = await fetch(`/api/internal-prices?${params}`);
-  const [payload, internalPayload] = await Promise.all([
-    response.json(),
-    internalResponse.json(),
-  ]);
-  state.internalPrices = internalPayload.matches || [];
-  state.matches = payload.files || [];
-  state.selectedPath = state.matches[0]?.fullPath || "";
-  elements.sourcePath.value = state.selectedPath;
-  renderInternalPrices();
-  renderMatches();
+  try {
+    const [response, internalResponse] = await Promise.all([
+      fetch(`/api/products?${params}`, { cache: "no-store" }),
+      fetch(`/api/internal-prices?${params}`, { cache: "no-store" }),
+    ]);
+    const [payload, internalPayload] = await Promise.all([response.json(), internalResponse.json()]);
+    if (!response.ok) throw new Error(payload.message || "读取报价表失败。");
+    if (!internalResponse.ok) throw new Error(internalPayload.message || "读取内部价格失败。");
+    if (sequence !== searchSequence) return;
+    state.internalPrices = internalPayload.matches || [];
+    state.matches = payload.files || [];
+    state.selectedPath = state.matches[0]?.fullPath || "";
+    elements.sourcePath.value = state.selectedPath;
+    renderInternalPrices();
+    renderMatches();
+  } catch (error) {
+    if (sequence !== searchSequence) return;
+    state.internalPrices = [];
+    state.matches = [];
+    state.selectedPath = "";
+    elements.sourcePath.value = "";
+    renderInternalPrices();
+    renderMatches();
+    showResult("error", "数据读取失败", error.message);
+    return false;
+  }
+}
+
+async function refreshDataSources() {
+  searchSequence += 1;
+  elements.refreshButton.disabled = true;
+  elements.refreshButton.textContent = "…";
+  try {
+    const response = await fetch("/api/data/refresh", { method: "POST" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || "刷新失败，请确认表格已保存。 ");
+    await loadConfig();
+    if (await searchProducts() === false) return;
+    showResult("success", "数据已刷新", `已重新读取 ${payload.quoteFiles} 份报价表、${payload.internalPriceFiles} 份内部价格表，共 ${payload.internalPriceRows} 条内部价格记录。`);
+  } catch (error) {
+    showResult("error", "刷新失败", error.message);
+  } finally {
+    elements.refreshButton.disabled = false;
+    elements.refreshButton.textContent = "↻";
+  }
 }
 
 async function submitQuote(event) {
@@ -395,7 +437,7 @@ function bindEvents() {
     updateHeaderAndFormula();
     searchProducts();
   }, 220));
-  elements.refreshButton.addEventListener("click", searchProducts);
+  elements.refreshButton.addEventListener("click", refreshDataSources);
   elements.settingsButton.addEventListener("click", openSetup);
   elements.setupForm.addEventListener("submit", submitSetup);
   elements.form.addEventListener("submit", submitQuote);

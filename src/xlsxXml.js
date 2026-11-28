@@ -15,6 +15,8 @@ const {
 
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const COST_HEADER_CANDIDATES = ["成本", "成本价", "出厂价"];
+// Match empty formatted rows first so the paired-row branch cannot scan the tail for each one.
+const ROW_XML_PATTERN = /<row\b[^>]*\/>|<row\b[^>]*>[\s\S]*?<\/row>/g;
 const CELL_XML_PATTERN = /<c\b[^>]*\/>|<c\b[^>]*>[\s\S]*?<\/c>/g;
 const XF_XML_PATTERN = /<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g;
 const FORMULA_CELL_REFERENCE_PATTERN = /(?<![A-Za-z0-9_])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_])/g;
@@ -33,6 +35,7 @@ function costHeaderPriority(headerName) {
   const header = compactHeader(headerName);
   const exactPriority = COST_HEADER_CANDIDATES.indexOf(header);
   if (exactPriority !== -1) return exactPriority;
+  if (/^成本(?:\(.+\)|（.+）)$/.test(header)) return 0;
   if (header.includes("成本价")) return 1;
   if (/^出厂价(?:\(.+\)|（.+）)?$/.test(header)) return 2;
   return -1;
@@ -416,10 +419,11 @@ function styleIdFromCellXml(cellXml) {
 function findStyleBases(sheetXml, sharedStrings, costHeader) {
   let headerBaseStyleId = 0;
   let numberBaseStyleId = 0;
-  const rows = [...sheetXml.matchAll(/<row\b[^>]*(?:\/>|>[\s\S]*?<\/row>)/g)];
+  const rows = sheetXml.matchAll(ROW_XML_PATTERN);
 
   for (const rowMatch of rows) {
     const rowXml = rowMatch[0];
+    if (rowXml.endsWith("/>")) continue;
     const rowTag = rowXml.match(/^<row\b[^>]*>/i)?.[0] || "";
     const rowNumber = Number(parseAttributes(rowTag).r);
     if (!Number.isFinite(rowNumber)) continue;
@@ -866,7 +870,7 @@ function updateRows(xml, options) {
   const carriedLookupValues = {};
   const bottomPriceLookup = buildBottomPriceLookup(bottomPriceRows);
 
-  return xml.replace(/<row\b[^>]*(?:\/>|>[\s\S]*?<\/row>)/g, (rowXml) => {
+  return xml.replace(ROW_XML_PATTERN, (rowXml) => {
     const openTagMatch = rowXml.match(/^<row\b[^>]*>/i);
     if (!openTagMatch) return rowXml;
     const openTag = openTagMatch[0];
@@ -1008,9 +1012,10 @@ async function readSharedStrings(zip) {
 
 function findCostHeader(sheetXml, sharedStrings) {
   const matches = [];
-  const rows = [...sheetXml.matchAll(/<row\b[^>]*(?:\/>|>[\s\S]*?<\/row>)/g)];
+  const rows = sheetXml.matchAll(ROW_XML_PATTERN);
   for (const rowMatch of rows) {
     const rowXml = rowMatch[0];
+    if (rowXml.endsWith("/>")) continue;
     const rowTag = rowXml.match(/^<row\b[^>]*>/i)?.[0] || "";
     const rowNumber = Number(parseAttributes(rowTag).r);
     if (!Number.isFinite(rowNumber)) continue;

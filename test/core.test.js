@@ -228,13 +228,28 @@ test("inserted quote column preserves border cells above the header", async () =
 });
 
 test("quote insertion ignores contact text that mentions ex-factory price", async () => {
-  let quote;
+  const tempDir = fs.mkdtempSync(path.join(TEST_OUTPUT_ROOT, "contact-header-"));
+  const sourcePath = path.join(tempDir, "source.xlsx");
+  const outputPath = path.join(tempDir, "output.xlsx");
 
   try {
-    quote = await createQuote({
-      product: "6035",
+    await writeFixtureWorkbook(sourcePath, `<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <dimension ref="A1:M5"/>
+  <sheetData>
+    <row r="1"><c r="A1" t="inlineStr"><is><t>联系人：出厂价以报价表为准</t></is></c></row>
+    <row r="3"><c r="A3" t="inlineStr"><is><t>货号</t></is></c><c r="L3" t="inlineStr"><is><t>成本</t></is></c><c r="M3" t="inlineStr"><is><t>代发价</t></is></c></row>
+    <row r="5"><c r="A5" t="inlineStr"><is><t>TEST6035</t></is></c><c r="L5"><v>70</v></c><c r="M5"><v>75</v></c></row>
+  </sheetData>
+</worksheet>`);
+    const quote = await createQuotedWorkbook({
+      sourcePath,
+      outputPath,
+      outputHeader: "扶持价",
       bottomPriceMode: true,
-      increasePercent: 10,
+      increaseRate: 0.1,
+      discountRate: 1,
+      bottomPriceRows: [{ itemNo: "TEST6035", bottomText: "58" }],
     });
 
     assert.equal(quote.changedSheets[0].costHeaderName, "成本");
@@ -248,18 +263,40 @@ test("quote insertion ignores contact text that mentions ex-factory price", asyn
     assert.equal(cellFormula(sheetXml, quoteCell), `${costColumn}${firstFormulaRow}*0.1+58`);
     assert.equal(cellValue(sheetXml, quoteCell), "65");
   } finally {
-    if (quote?.outputPath) fs.rmSync(quote.outputPath, { force: true });
+    fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
 
 test("bottom price quote matches merged names and multi-code cells", async () => {
-  let quote;
+  const tempDir = fs.mkdtempSync(path.join(TEST_OUTPUT_ROOT, "merged-product-codes-"));
+  const sourcePath = path.join(tempDir, "source.xlsx");
+  const outputPath = path.join(tempDir, "output.xlsx");
 
   try {
-    quote = await createQuote({
-      product: "6008",
+    await writeFixtureWorkbook(sourcePath, `<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <dimension ref="A10:L22"/>
+  <sheetData>
+    <row r="10"><c r="A10" t="inlineStr"><is><t>货号</t></is></c><c r="B10" t="inlineStr"><is><t>名称</t></is></c><c r="C10" t="inlineStr"><is><t>产品编码</t></is></c><c r="L10" t="inlineStr"><is><t>成本</t></is></c></row>
+    <row r="12"><c r="A12" t="inlineStr"><is><t>TEST6008</t></is></c><c r="B12" t="inlineStr"><is><t>双桶白</t></is></c><c r="C12" t="inlineStr"><is><t>CODE_A / CODE_B</t></is></c><c r="L12"><v>18.5</v></c></row>
+    <row r="13"><c r="L13"><v>18.5</v></c></row>
+    <row r="14"><c r="B14" t="inlineStr"><is><t>双桶灰</t></is></c><c r="C14" t="inlineStr"><is><t>CODE_C</t></is></c><c r="L14"><v>19</v></c></row>
+    <row r="22"><c r="A22" t="inlineStr"><is><t>TEST6008-2</t></is></c><c r="B22" t="inlineStr"><is><t>加大号</t></is></c><c r="C22" t="inlineStr"><is><t>CODE_D</t></is></c><c r="L22"><v>21.5</v></c></row>
+  </sheetData>
+  <mergeCells count="3"><mergeCell ref="A12:A14"/><mergeCell ref="B12:B13"/><mergeCell ref="C12:C13"/></mergeCells>
+</worksheet>`);
+    const quote = await createQuotedWorkbook({
+      sourcePath,
+      outputPath,
+      outputHeader: "扶持价",
       bottomPriceMode: true,
-      increasePercent: 10,
+      increaseRate: 0.1,
+      discountRate: 1,
+      bottomPriceRows: [
+        { code: "CODE_B", bottomText: "16" },
+        { code: "CODE_C", bottomText: "16.5" },
+        { code: "CODE_D", bottomText: "19" },
+      ],
     });
 
     const zip = await JSZip.loadAsync(fs.readFileSync(quote.outputPath));
@@ -275,7 +312,7 @@ test("bottom price quote matches merged names and multi-code cells", async () =>
     assert.equal(cellFormula(sheetXml, `${insertedColumn}22`), `${costColumn}22*0.1+19`);
     assert.equal(cellValue(sheetXml, `${insertedColumn}22`), "21.15");
   } finally {
-    if (quote?.outputPath) fs.rmSync(quote.outputPath, { force: true });
+    fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
 

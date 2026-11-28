@@ -13,6 +13,7 @@ const {
 const { formatInternalPriceReport, searchInternalPrices } = require("./internalPriceService");
 const { INTERNAL_PRICE_ROOT, OUTPUT_ROOT, SOURCE_ROOT, resolveInside } = require("./config");
 const { getOperatorNameForRequest, saveOperatorNameForRequest } = require("./operatorSettings");
+const { refreshData } = require("./dataMaintenance");
 
 const PORT = Number(process.env.PORT || 3220);
 const app = express();
@@ -22,7 +23,8 @@ app.use((req, res, next) => {
   if (
     req.path === "/" ||
     req.path === "/index.html" ||
-    req.path === "/app.js"
+    req.path === "/app.js" ||
+    req.path.startsWith("/api/")
   ) {
     res.setHeader("Cache-Control", "no-store");
   }
@@ -53,6 +55,10 @@ app.get("/api/config", asyncHandler(async (req, res) => {
     warehouses: await getWarehouses(),
     defaultHeader: defaultHeader(100, 10, "4月1日"),
   });
+}));
+
+app.post("/api/data/refresh", asyncHandler(async (req, res) => {
+  res.json({ ok: true, ...await refreshData() });
 }));
 
 app.get("/api/operator-settings", asyncHandler(async (req, res) => {

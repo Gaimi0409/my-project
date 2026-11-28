@@ -7,6 +7,7 @@
     "check": "node scripts/check-env.js",
     "check:feishu": "node scripts/check-env.js --feishu",
     "check:syntax": "node scripts/syntax-check.js",
+    "refresh:data": "node scripts/refresh-data.js",
     "start": "node src/server.js",
     "quote": "node src/cli.js quote",
     "quote-send": "node src/sendQuote.js",

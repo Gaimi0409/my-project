@@ -1,6 +1,7 @@
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const JSZip = require("jszip");
 const { INTERNAL_PRICE_ROOT, assertDirectory, resolveInside } = require("./config");
 const {
@@ -15,7 +16,7 @@ const {
 } = require("./xlsxCommon");
 
 const XLSX_EXTENSION = ".xlsx";
-const DISK_CACHE_VERSION = 2;
+const DISK_CACHE_VERSION = 3;
 const cache = new Map();
 let rowsCache = null;
 
@@ -72,7 +73,7 @@ function getCellText(cellXml, sharedStrings) {
 
 function parseRows(sheetXml, sharedStrings) {
   const rows = [];
-  for (const rowMatch of sheetXml.matchAll(/<row\b[^>]*(?:\/>|>[\s\S]*?<\/row>)/g)) {
+  for (const rowMatch of sheetXml.matchAll(/<row\b[^>]*\/>|<row\b[^>]*>[\s\S]*?<\/row>/g)) {
     const rowXml = rowMatch[0];
     const rowAttributes = parseAttributes(rowXml.match(/^<row\b([^>]*)/i)?.[1] || "");
     const rowNumber = Number(rowAttributes.r);
@@ -369,11 +370,11 @@ function rowWithRebatePercent(row, rebatePercent, options = {}) {
   };
 }
 
-async function readInternalWorkbook(filePath) {
+async function readInternalWorkbook(filePath, options = {}) {
   const stat = await fs.stat(filePath);
-  const cacheKey = `${stat.mtimeMs}:${stat.size}`;
+  const cacheKey = `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}`;
   const cached = cache.get(filePath);
-  if (cached?.cacheKey === cacheKey) return cached.items;
+  if (!options.refresh && cached?.cacheKey === cacheKey) return cached.items;
 
   const zip = await JSZip.loadAsync(await fs.readFile(filePath));
   const workbookXml = await zip.file("xl/workbook.xml").async("string");
@@ -415,6 +416,7 @@ async function listInternalPriceFileStats() {
     return {
       fullPath,
       mtimeMs: stat.mtimeMs,
+      ctimeMs: stat.ctimeMs,
       size: stat.size,
     };
   }));
@@ -425,6 +427,7 @@ function sameFileStats(left = [], right = []) {
   for (let index = 0; index < left.length; index += 1) {
     if (left[index].fullPath !== right[index].fullPath) return false;
     if (left[index].mtimeMs !== right[index].mtimeMs) return false;
+    if (left[index].ctimeMs !== right[index].ctimeMs) return false;
     if (left[index].size !== right[index].size) return false;
   }
   return true;
@@ -444,31 +447,38 @@ async function readRowsDiskCache(fileStats) {
 
 async function writeRowsDiskCache(fileStats, rows) {
   const filePath = diskCachePath();
+  const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await fs.mkdir(path.dirname(filePath), { recursive: true });
-    await fs.writeFile(filePath, JSON.stringify({
+    await fs.writeFile(temporaryPath, JSON.stringify({
       version: DISK_CACHE_VERSION,
       root: INTERNAL_PRICE_ROOT,
       files: fileStats,
       rows,
       updatedAt: new Date().toISOString(),
     }), "utf8");
+    await fs.rename(temporaryPath, filePath);
   } catch {
     // Cache writes are best-effort; quote replies should not fail because of them.
+    await fs.unlink(temporaryPath).catch(() => {});
   }
 }
 
-async function listInternalPriceRows() {
+async function listInternalPriceRows(options = {}) {
   const fileStats = await listInternalPriceFileStats();
-  if (sameFileStats(rowsCache?.files, fileStats)) return rowsCache.rows;
+  if (!options.refresh && rowsCache && sameFileStats(rowsCache.files, fileStats)) return rowsCache.rows;
 
-  const diskRows = await readRowsDiskCache(fileStats);
+  const diskRows = options.refresh ? null : await readRowsDiskCache(fileStats);
   if (diskRows) {
     rowsCache = { files: fileStats, rows: diskRows };
     return diskRows;
   }
 
-  const groups = await Promise.all(fileStats.map((file) => readInternalWorkbook(file.fullPath)));
+  const currentFiles = new Set(fileStats.map((file) => file.fullPath));
+  for (const filePath of cache.keys()) {
+    if (!currentFiles.has(filePath)) cache.delete(filePath);
+  }
+  const groups = await Promise.all(fileStats.map((file) => readInternalWorkbook(file.fullPath, options)));
   const rows = groups.flat();
   rowsCache = { files: fileStats, rows };
   await writeRowsDiskCache(fileStats, rows);

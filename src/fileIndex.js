@@ -185,8 +185,8 @@ function scoreProductMatch(file, query) {
   return score + digitScore;
 }
 
-async function listQuoteFiles() {
-  if (isFresh(quoteFileCache)) return quoteFileCache.files;
+async function listQuoteFiles(options = {}) {
+  if (!options.refresh && isFresh(quoteFileCache)) return quoteFileCache.files;
 
   assertDirectory(SOURCE_ROOT, "客户报价");
   const root = resolveInside(SOURCE_ROOT, SOURCE_ROOT);
