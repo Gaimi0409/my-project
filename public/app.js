@@ -114,7 +114,7 @@ function percentText(value) {
 
 function outputHeaderText(skipIncrease, increasePercent, support) {
   const increaseText = !skipIncrease && Number(increasePercent) !== 0
-    ? `4月1日涨价${percentText(increasePercent)}%`
+    ? `10月15日涨价${percentText(increasePercent)}%`
     : "";
   const supportLabel = Number.isFinite(support) && support > 0
     ? `扶持${supportText(support)}%`
@@ -125,7 +125,7 @@ function outputHeaderText(skipIncrease, increasePercent, support) {
 
 function bottomPriceHeaderText(skipIncrease, increasePercent) {
   const increaseText = !skipIncrease && Number(increasePercent) !== 0
-    ? `4月1日涨价${percentText(increasePercent)}%`
+    ? `10月15日涨价${percentText(increasePercent)}%`
     : "";
   return increaseText ? `${increaseText}（扶持价）` : "扶持价";
 }

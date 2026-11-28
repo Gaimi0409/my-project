@@ -138,7 +138,7 @@ function quoteSummaryText(context) {
   }
 
   if (Number.isFinite(increase)) {
-    parts.push(increase === 0 ? "没有涨价" : `有按4月1日涨价${percentText(increase)}%`);
+    parts.push(increase === 0 ? "没有涨价" : `有按10月15日涨价${percentText(increase)}%`);
   }
 
   if (!parts.length) return "我还没有上一张报价表的规则记录，请把产品编号和报价要求再发我一下。";

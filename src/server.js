@@ -53,7 +53,7 @@ app.get("/api/config", asyncHandler(async (req, res) => {
     outputRoot: OUTPUT_ROOT,
     internalPriceRoot: INTERNAL_PRICE_ROOT,
     warehouses: await getWarehouses(),
-    defaultHeader: defaultHeader(100, 10, "4月1日"),
+    defaultHeader: defaultHeader(100, 10),
   });
 }));
 

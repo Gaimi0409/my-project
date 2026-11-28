@@ -230,13 +230,15 @@ function collectTrailingChineseFoldDiscount(text) {
 }
 
 function parsePriceParts(text) {
-  const skipIncrease = /(?:不涨价\s*10%?|不涨\s*10%?|不加价\s*10%?|不参加\s*(?:4月1日)?\s*(?:涨价|加价)|不参与\s*(?:4月1日)?\s*(?:涨价|加价)|不涨价|不涨|不加价)/.test(text);
+  const skipIncreaseMatch = /(?:不涨价\s*10%?|不涨\s*10%?|不加价\s*10%?|(?:不参加|不参与)\s*(?:(?:10月15日|4月1日)\s*)?(?:涨价|加价)(?:\s*10%?)?|不涨价|不涨|不加价)/.exec(text);
+  const skipIncrease = Boolean(skipIncreaseMatch);
+  const skipIncreaseSpan = skipIncreaseMatch && [skipIncreaseMatch.index, skipIncreaseMatch.index + skipIncreaseMatch[0].length];
   const increase = collectFirstMatch(text, [
     new RegExp(`(?:成本上调|成本上浮|涨价|加价|提价|上调|上浮|提高|提升|涨|加)\\s*(${NUMBER_SOURCE})\\s*(?:${POINT_UNIT_SOURCE})?`, "i"),
     new RegExp(`(${NUMBER_SOURCE})\\s*(?:${POINT_UNIT_SOURCE})\\s*(?:成本上调|成本上浮|涨价|加价|提价|上调|上浮|提高|提升|涨|加)`, "i"),
   ]);
 
-  const discountText = skipIncrease ? text : (increase?.span ? blankSpans(text, [increase.span]) : text);
+  const discountText = blankSpans(text, [skipIncreaseSpan, increase?.span].filter(Boolean));
   const noDiscount = collectNoDiscount(discountText);
   const labeledDiscount = collectFirstMatch(discountText, [
     new RegExp(`(?:打折|折扣|扶持|优惠|让利|让点|让|少|减免|减价|减|降价|降|下浮|扣点|扣|返点|返利|返现|返|回扣|补贴|补|抹掉|抹|去掉|去|便宜|让步|优惠点|扶持点)\\s*(${NUMBER_SOURCE})\\s*(${DISCOUNT_UNIT_SOURCE})?`, "i"),
@@ -249,7 +251,11 @@ function parsePriceParts(text) {
   return {
     increasePercent: skipIncrease ? 0 : increase?.value,
     discountPercent: discount?.value,
-    spans: [increase?.span, discount?.span].filter(Boolean),
+    spans: [
+      skipIncreaseSpan,
+      increase?.span,
+      discount?.span,
+    ].filter(Boolean),
     skipIncrease,
   };
 }

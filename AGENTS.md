@@ -94,7 +94,7 @@ Important rules:
   file set with the new customer prefix. Do not switch back to bottom-price
   cards.
 - Unless the user clearly says not to increase, quote Excel output should apply
-  the default 4月1日涨价10% and show that rule in the inserted column header.
+  the default 10月15日涨价10% and show that rule in the inserted column header.
 - Customer-facing quote Excel file names and newly inserted Excel columns must
   never contain `底价`; use `扶持价` instead.
 - A follow-up asking for "扶持价/支持价/不要写底价" should create a normal quote

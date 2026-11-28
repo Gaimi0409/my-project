@@ -146,7 +146,7 @@ async function writeFixtureWorkbook(filePath, sheetXml) {
 }
 
 test("quote headers treat blank support as no discount", () => {
-  assert.equal(defaultHeader(100, 10), "4月1日涨价10%");
+  assert.equal(defaultHeader(100, 10), "10月15日涨价10%");
   assert.equal(defaultHeader(90, 0), "扶持10%");
   assert.equal(defaultHeader(100, 0), "报价");
 });
@@ -169,8 +169,8 @@ test("bottom price quote applies selected increase and names it in the output fi
       increasePercent: 10,
     });
 
-    assert.match(path.basename(quote.outputPath), /4月1日涨价10%/);
-    assert.equal(quote.outputHeader, "4月1日涨价10%（扶持价）");
+    assert.match(path.basename(quote.outputPath), /10月15日涨价10%/);
+    assert.equal(quote.outputHeader, "10月15日涨价10%（扶持价）");
 
     const zip = await JSZip.loadAsync(fs.readFileSync(quote.outputPath));
     const sheetXml = await zip.file(quote.changedSheets[0].sheetPath).async("string");
@@ -542,7 +542,7 @@ test("inferred blank return cost header is named and mirrors inserted quote cost
     await createQuotedWorkbook({
       sourcePath,
       outputPath,
-      outputHeader: "4月1日涨价10%（扶持5%）",
+      outputHeader: "10月15日涨价10%（扶持5%）",
       increaseRate: 0.1,
       discountRate: 0.95,
       bottomPriceRows: [],
@@ -609,6 +609,15 @@ test("quote parser recognizes common product requests", async () => {
   for (const [text, product] of cases) {
     const parsed = await parseQuoteRequest(text);
     assert.equal(parsed.product, product, text);
+  }
+
+  for (const date of ["10月15日", "4月1日"]) {
+    const parsed = await parseQuoteRequest(`星优6050不参加${date}涨价10%`);
+    assert.deepEqual(parsed.products, ["6050"]);
+    assert.equal(parsed.customerName, "星优");
+    assert.equal(parsed.skipIncrease, true);
+    assert.equal(parsed.increasePercent, 0);
+    assert.equal(parsed.discountPercent, undefined);
   }
 });
 
@@ -795,7 +804,7 @@ test("customer plus no rebate after bottom price creates a quote file", () => {
     assert.match(first.stdout, /底价参考/);
     assert.equal(second.status, 0, second.stderr || second.stdout);
     assert.match(second.stdout, /【轻松空间】8501-大头熊PP药箱/);
-    assert.match(second.stdout, /4月1日涨价10%/);
+    assert.match(second.stdout, /10月15日涨价10%/);
     assert.doesNotMatch(second.stdout, /底价参考/);
     assert.doesNotMatch(second.stdout, /扶持\d/);
   } finally {

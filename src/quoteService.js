@@ -58,7 +58,7 @@ function removeZeroSupportText(value) {
   return cleaned || "报价";
 }
 
-function defaultHeader(discountPercent, increasePercent = 10, effectiveDate = "4月1日") {
+function defaultHeader(discountPercent, increasePercent = 10, effectiveDate = "10月15日") {
   const support = supportPercentFromDiscount(discountPercent);
   const supportText = Number.isFinite(support) && support > 0 ? `扶持${percentText(support)}%` : "";
   const increase = Number(increasePercent);
@@ -69,7 +69,7 @@ function defaultHeader(discountPercent, increasePercent = 10, effectiveDate = "4
   return increaseText || supportText || "报价";
 }
 
-function bottomPriceHeader(increasePercent = 10, effectiveDate = "4月1日") {
+function bottomPriceHeader(increasePercent = 10, effectiveDate = "10月15日") {
   const increase = Number(increasePercent);
   const increaseText = Number.isFinite(increase) && increase !== 0
     ? `${effectiveDate}涨价${percentText(increase)}%`
@@ -104,7 +104,7 @@ async function createQuote(request) {
   const skipIncrease = request.skipIncrease === true || request.skipIncrease === "true" || request.skipIncrease === "1";
   const bottomPriceMode = request.bottomPriceMode === true || request.bottomPriceMode === "true" || request.bottomPriceMode === "1";
   const effectiveIncreasePercent = skipIncrease ? 0 : increasePercent;
-  const effectiveDate = String(request.effectiveDate || "4月1日").trim();
+  const effectiveDate = String(request.effectiveDate || "10月15日").trim();
   const defaultOutputHeader = bottomPriceMode
     ? bottomPriceHeader(effectiveIncreasePercent, effectiveDate)
     : defaultHeader(discountPercent, effectiveIncreasePercent, effectiveDate);
