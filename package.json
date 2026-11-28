@@ -1,0 +1,30 @@
+{
+  "name": "new-project",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "check:source": "node scripts/check-source.js",
+    "check": "node scripts/check-env.js",
+    "check:feishu": "node scripts/check-env.js --feishu",
+    "check:syntax": "node scripts/syntax-check.js",
+    "start": "node src/server.js",
+    "quote": "node src/cli.js quote",
+    "quote-send": "node src/sendQuote.js",
+    "internal-price": "node src/cli.js internal-price",
+    "search": "node src/cli.js search",
+    "test": "npm run check:syntax && node --test test",
+    "pack:source": "npm run check:source && npm run check:syntax && node scripts/pack-source.js",
+    "pack:release": "node scripts/pack-release.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "express": "^5.2.1",
+    "jszip": "^3.10.1"
+  }
+}

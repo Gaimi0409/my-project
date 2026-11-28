@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>客户报价助手</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <section class="setup-screen" id="setupPanel" hidden>
+      <form id="setupForm" class="setup-form">
+        <p class="eyebrow">首次设置</p>
+        <h1>报价工作台</h1>
+
+        <label>
+          <span>你的名称</span>
+          <input id="setupOperatorName" autocomplete="name" placeholder="例如 大雄" required>
+        </label>
+
+        <button class="primary-button" type="submit">进入报价</button>
+      </form>
+    </section>
+
+    <main class="app-shell" id="appShell" hidden>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">客户报价助手</p>
+          <h1>生成客户报价表</h1>
+        </div>
+        <div class="hero-actions">
+          <span class="operator-badge" id="operatorBadge"></span>
+          <button class="icon-button" id="settingsButton" title="修改名称" type="button">⚙</button>
+          <button class="icon-button" id="refreshButton" title="刷新产品列表" type="button">↻</button>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <div class="main-column">
+          <section class="panel">
+            <form id="quoteForm" class="quote-form">
+              <label>
+                <span>仓库</span>
+                <select id="warehouse" name="warehouse">
+                  <option value="">全部仓库</option>
+                </select>
+              </label>
+
+              <label>
+                <span>产品编号/关键词</span>
+                <input id="product" name="product" autocomplete="off" inputmode="search" placeholder="例如 619" required>
+              </label>
+
+              <label>
+                <span>客户名称</span>
+                <input id="customerName" name="customerName" autocomplete="organization" placeholder="例如 王总">
+              </label>
+
+              <div class="grid-two">
+                <label>
+                  <span>成本上涨</span>
+                  <div class="suffix-input">
+                    <input id="increasePercent" name="increasePercent" inputmode="decimal" type="number" min="0" step="0.01" value="10">
+                    <b>%</b>
+                  </div>
+                </label>
+
+                <label>
+                  <span>客户扶持</span>
+                  <div class="suffix-input">
+                    <input id="discountPercent" name="discountPercent" inputmode="decimal" type="number" min="0" max="100" step="0.01" placeholder="不填=不扶持">
+                    <b>%</b>
+                  </div>
+                </label>
+              </div>
+
+              <label class="check-row">
+                <input id="skipIncrease" name="skipIncrease" type="checkbox" value="true">
+                <span>不参加4月1日涨价10%</span>
+              </label>
+
+              <section class="mode-panel">
+                <label class="check-row">
+                  <input id="bottomPriceMode" name="bottomPriceMode" type="checkbox" value="true">
+                  <span>按内部底价生成新列</span>
+                </label>
+
+                <label id="bottomPriceValueRow">
+                  <span>区间底价取值</span>
+                  <input id="bottomPriceValue" name="bottomPriceValue" inputmode="decimal" type="number" min="0" step="0.1" placeholder="例如 35 或 38，只有区间底价时填写">
+                </label>
+              </section>
+
+              <label>
+                <span>新列名称</span>
+                <input id="outputHeader" name="outputHeader" value="4月1日涨价10%">
+              </label>
+
+              <input id="sourcePath" name="sourcePath" type="hidden">
+
+              <div class="formula-card">
+                <span>公式</span>
+                <strong id="formulaPreview">=成本*0.1+成本*1</strong>
+              </div>
+
+              <button class="primary-button" type="submit">生成报价表</button>
+            </form>
+          </section>
+
+          <section class="panel subtle-panel">
+            <div class="section-title">
+              <h2>匹配表格</h2>
+              <span id="matchCount">输入产品后自动匹配</span>
+            </div>
+            <div id="matches" class="matches"></div>
+          </section>
+
+          <section class="result" id="result" hidden></section>
+        </div>
+
+        <aside class="panel price-panel">
+          <div class="section-title">
+            <h2>内部底价</h2>
+            <span id="priceCount">输入产品后自动查询</span>
+          </div>
+          <div id="internalPrices" class="price-list"></div>
+        </aside>
+      </div>
+    </main>
+
+    <script src="/app.js?v=20260519-remember-operator"></script>
+  </body>
+</html>
